@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; margin: 40px; 
+    }
+    h1 { 
+      color: #333; 
+    }
+    form, .task-list { 
+      margin-bottom: 24px; 
+    }
+    .task { 
+      border: 1px solid #ccc; 
+      padding: 12px; margin-bottom: 
+      8px; border-radius: 4px;
+     }
+    .completed {
+       background: #e0ffe0;
+       }
+    button { 
+      margin-left: 8px;
+     }
+  </style>
+</head>
+<body>
+  <h1>Task Manager</h1>
+  <form id="taskForm">
+    <input type="text" id="title" placeholder="Title" required>
+    <input type="text" id="description" placeholder="Description">
+    <button type="submit">Add Task</button>
+  </form>
+  <div>
+    <label for="filter">Filter:</label>
+    <select id="filter">
+      <option value="">All</option>
+      <option value="pending">Pending</option>
+      <option value="completed">Completed</option>
+    </select>
+  </div>
+  <div class="task-list" id="taskList"></div>
+  <script>
+    const API_URL = '/api/tasks';
+    const taskForm = document.getElementById('taskForm');
+    const taskList = document.getElementById('taskList');
+    const filter = document.getElementById('filter');
+
+    async function fetchTasks() {
+      let url = API_URL;
+      if (filter.value) url += `?status=${filter.value}`;
+      const res = await fetch(url);
+      const tasks = await res.json();
+      renderTasks(tasks);
+    }
+
+    function renderTasks(tasks) {
+      taskList.innerHTML = '';
+      tasks.forEach(task => {
+        const div = document.createElement('div');
+        div.className = 'task' + (task.status === 'completed' ? ' completed' : '');
+        div.innerHTML = `<strong>${task.title}</strong> - ${task.description || ''}<br>
+          Status: ${task.status}<br>
+          <button onclick="completeTask('${task._id}')">Complete</button>
+          <button onclick="deleteTask('${task._id}')">Delete</button>`;
+        taskList.appendChild(div);
+      });
+    }
+
+    taskForm.onsubmit = async e => {
+      e.preventDefault();
+      const title = document.getElementById('title').value;
+      const description = document.getElementById('description').value;
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, description })
+      });
+      taskForm.reset();
+      fetchTasks();
+    };
+
+    async function completeTask(id) {
+      await fetch(`${API_URL}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'completed' })
+      });
+      fetchTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+      fetchTasks();
+    }
+
+    filter.onchange = fetchTasks;
+    fetchTasks();
+  </script>
+</body>
+</html>
